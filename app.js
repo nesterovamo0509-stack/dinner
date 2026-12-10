@@ -6,7 +6,7 @@ const Q=`За одной из этих дверей тебя ждёт наш в�
 Какое меню ты бы доверил шеф-повару?|Знакомые с детства блюда в необычном исполнении|Сытная еда без лишних церемоний|Необычные сочетания и ресторанная подача
 Какая погода особенно располагает остаться дома?|Тихий снегопад|Солнечная погода|Дождь за окном
 Какой аромат заставит тебя заглянуть на кухню?|Выпечка и шоколад|Жареное мясо и лук|Чеснок и ароматные травы
-Какой символ ты бы выбрал своим талисманом?|Перо|Солнце|Звезда
+Если бы наш столик можно было перенести куда угодно, где бы мы поужинали?|В купе поезда среди снежных гор|В домике на дереве|На крыше с видом на Париж
 Если бы тебе подарили один из этих домов, какой бы ты выбрал?|Уютный дом с камином|Уединённый дом с большой гостиной|Дом с просторной кухней
 Какое сочетание продуктов кажется тебе интереснее?|Шоколад и карамель|Мясо и жареный лук|Сыр и клубника
 Выбери карту с предсказанием на вечер|I|II|III
@@ -28,32 +28,40 @@ const weights=[2,2,2,0,2,3,2,3,2,2,3,1,3,0,0,2,2,2,2,2,2,3,0,0]
 const codes=['042','317','586'],fortune=['Сегодня одно знакомое с детства чудо вернётся к тебе за ужином.','Сегодня можно забыть о приличиях. Последний кусочек достанется тебе.','Сегодня тебя удивит сочетание двух вещей, которые ты и не думал соединять.']
 const pick=a=>a[Math.floor(Math.random()*a.length)]
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function fresh(){return {i:-2,a:[],order:Q.map((q,i)=>{let a=q.slice(1).map((_,j)=>j);return i===24?a:i===3?[...shuffle([0,1,2]),3]:shuffle(a)}),result:null,accepted:false}}
+function fresh(){return {version:2,i:-2,a:[],order:Q.map((q,i)=>{let a=q.slice(1).map((_,j)=>j);return i===24?a:i===3?[...shuffle([0,1,2]),3]:shuffle(a)}),result:null,accepted:false}}
 let s=fresh()
 try{s=JSON.parse(localStorage.getItem('dinner-v1'))||s}catch{}
+if(!s.version){
+ s.version=2
+ if(!s.accepted){
+  if(s.i>8){s.resume=s.i;s.i=8}
+  s.a[8]=null;s.result=null
+ }
+}
 function score(a){if(a[24]===1)return pick([0,1,2]);let t=[0,0,0];weights.forEach((w,i)=>{if(w)t[a[i]]+=w});return pick([0,1,2].filter(j=>t[j]===Math.max(...t)))}
 const app=document.getElementById('app'),brand='<div class="brand"><small>Пивной ресторан</small><b>«На кухне»</b></div><div class="rule">── ✧ ──</div>',button=(id,t,c='primary')=>'<button class="'+c+'" data-act="'+id+'">'+t+'</button>'
-const answer=i=>Q[i][1+s.a[i]],number=()=>'№ BC — '+codes[s.result],rows=()=>[['Гостей','Двое'],['Дата','Будет согласована'],['Время','20:00'],['Место','Пивной ресторан «На кухне»'],['Меню','Секретное дегустационное'],['Аперитив',answer(3)],['Оплата',answer(23)]]
+const answer=i=>Q[i][1+s.a[i]],number=()=>'№ BC — '+codes[s.result],rows=()=>[['Гостей','Двое'],['Дата','13 декабря'],['Время','20:00'],['Место','Пивной ресторан «На кухне»'],['Меню','Секретное дегустационное'],['Оплата',answer(23)]]
 function art(i,j){
+ if(i===8)return '<span class="photo destination" style="background-position:'+j*50+'% center"></span>'
  let f=pictures[i]
  if(f&&j<3)return '<span class="photo" style="background-image:url('+f[0]+'.jpg);background-position:'+j*50+'% '+Number(f[1])*25+'%"></span>'
  if(i===1)return '<span class="swatch" style="background:linear-gradient(90deg,'+['#721932 50%,#d1a342','#334d33 50%,#794923','#243e68 50%,#fff5cf'][j]+' 50%)"></span>'
  if(i===11)return '<span class="card">'+(s.a[i]===j?'✷':'☽')+'</span>'
- let icon=({8:['✒','☀','✧'],18:['✧','✧','✧'],24:['✉','⚄']})[i]
+ let icon=({18:['✧','✧','✧'],24:['✉','⚄']})[i]
  return icon?'<span class="symbol">'+icon[j]+'</span>':''
 }
 function quiz(i){
- let a=s.a[i],compact=[0,11,15].includes(i),photo=pictures[i]||i===11
- return brand+'<small>Вопрос '+(i+1)+' из 25</small><div class="track"><div style="width:'+(i+1)*4+'%"></div></div><h1>'+Q[i][0]+'</h1>'+(i===11?'<em>Доверься интуиции.</em>':'')+'<div class="choices '+(photo?'photos ':'')+(compact?'compact':'')+'">'+s.order[i].map((j,k)=>'<button class="choice" '+(i===3&&j===3?'style="grid-column:1/-1" ':'')+'data-act="opt'+j+'" aria-pressed="'+(a===j)+'" '+(compact?'aria-label="'+(i===0?['Дубовая дверь','Зелёная дверь','Синяя дверь']:i===15?['Бордовая шкатулка','Деревянная шкатулка','Синяя шкатулка']:['Первая карта','Вторая карта','Третья карта'])[i===11?k:j]+'"':'')+'>'+art(i,j)+(compact?['I','II','III'][k]:Q[i][j+1])+'</button>').join('')+'</div>'+(i===11&&a!=null?'<p role="status"><em>'+fortune[a]+'</em></p>':'')+'<div class="nav">'+button('back','← Назад','')+(a!=null?button('next',i===24?'Получить билет':'Дальше →'):'')+'</div>'
+ let a=s.a[i],compact=[0,11,15].includes(i),photo=pictures[i]||i===11||i===8
+ return brand+'<small>Вопрос '+(i+1)+' из 25</small><div class="track"><div style="width:'+(i+1)*4+'%"></div></div><h1>'+Q[i][0]+'</h1>'+(i===11?'<em>Доверься интуиции.</em>':'')+'<div class="choices '+(photo?'photos ':'')+(i===8?'places ':'')+(compact?'compact':'')+'">'+s.order[i].map((j,k)=>'<button class="choice" '+(i===3&&j===3?'style="grid-column:1/-1" ':'')+'data-act="opt'+j+'" aria-pressed="'+(a===j)+'" '+(compact?'aria-label="'+(i===0?['Дубовая дверь','Зелёная дверь','Синяя дверь']:i===15?['Бордовая шкатулка','Деревянная шкатулка','Синяя шкатулка']:['Первая карта','Вторая карта','Третья карта'])[i===11?k:j]+'"':'')+'>'+art(i,j)+(compact?['I','II','III'][k]:Q[i][j+1])+'</button>').join('')+'</div>'+(i===11&&a!=null?'<p role="status"><em>'+fortune[a]+'</em></p>':'')+'<div class="nav">'+button('back','← Назад','')+(a!=null?button('next',i===24?'Получить билет':'Дальше →'):'')+'</div>'
 }
 function ticket(){return brand+'<small>'+(s.accepted?'Приглашение принято':'Бронирование подготовлено')+'</small><h1>Твой вечер ждёт тебя.</h1>'+rows().map(([k,v])=>'<div class="row"><span>'+k+'</span><span>'+v+'</span></div>').join('')+'<div class="bars"></div>'+number()+'<p><em>Единственная просьба — приходи голодным.</em></p>'+(s.accepted?'<p class="note">Отправь мне номер брони и свои пожелания, чтобы я подготовила вечер. Выбери наш чат и нажми «Отправить».</p>'+button('share','Поделиться ответом')+button('copy','Скопировать ответ','secondary')+button('save','Сохранить билет','secondary')+'<p id="status" role="status"></p><div id="fallback"></div>'+button('reset','Пройти заново','note'):button('accept','Принимаю приглашение')+'<br>'+button('back','← Изменить ответы','note'))}
 function render(){
  try{localStorage.setItem('dinner-v1',JSON.stringify(s))}catch{}
  let i=s.i
- app.innerHTML=i===-2?'<section class="cover"><small>Лично в руки · Для тебя</small><h1>Приглашение на вечерний стендап</h1><button data-act="open"><img src="letter.jpg" alt="Конверт с сургучной печатью">Коснись печати, чтобы открыть письмо</button></section>':'<section class="paper '+(i===25?'ticket':'')+'">'+(i===-1?brand+'<h1>У меня для тебя сюрприз.</h1><p>Со стендапом я немного пошутила. Приглашаю тебя на ужин для двоих. Столик уже ждёт нас на самой знакомой кухне в городе.</p><p>Ответь на 25 вопросов, и я составлю программу вечера по твоему вкусу. Что именно тебя ждёт, узнаешь за ужином.</p><em>С любовью, твой шеф-повар</em><p>'+button('next','Выбрать свой вечер')+'</p>'+button('back','К конверту','note'):i===25?ticket():quiz(i))+'</section>'
+ app.innerHTML=i===-2?'<section class="cover"><small>Лично в руки · Для тебя</small><h1>Приглашение на вечерний стендап</h1><button data-act="open"><img src="letter.jpg" alt="Конверт с сургучной печатью">Коснись печати, чтобы открыть письмо</button></section>':'<section class="paper '+(i===25?'ticket':'')+'">'+(i===-1?brand+'<h1>У меня для тебя сюрприз.</h1><p>Ответь на 25 вопросов, и я составлю программу вечера по твоему вкусу. Что именно тебя ждёт, узнаешь за ужином.</p><em>С любовью, твой шеф-повар</em><p>'+button('next','Выбрать свой вечер')+'</p>'+button('back','К конверту','note'):i===25?ticket():quiz(i))+'</section>'
  let title=app.querySelector('h1');title.tabIndex=-1;title.focus({preventScroll:true});window.scrollTo(0,0)
 }
-function message(){return ['Принимаю приглашение! ♥',number(),'Аперитив — '+answer(3),'Правило вечера — '+answer(22),'Оплата — '+answer(23),'Программа — '+answer(24),'До встречи на кухне в 20:00!'].join('\n')}
+function message(){return ['Принимаю приглашение! ♥',number(),'Аперитив — '+answer(3),'Правило вечера — '+answer(22),'Оплата — '+answer(23),'Программа — '+answer(24),'До встречи 13 декабря на кухне в 20:00!'].join('\n')}
 async function share(copy){
  let text=message(),status=document.getElementById('status')
  try{if(!copy&&navigator.share){await navigator.share({text});return}
@@ -66,7 +74,7 @@ function save(){
  g.fillStyle='#68182d';g.textAlign='center'
  function line(t,y,size,style=''){g.font=style+' '+size+'px Georgia';g.fillText(t,500,y,850)}
  line('П И В Н О Й   Р Е С Т О Р А Н',128,25);line('«На кухне»',212,76,'italic');line('✧',275,40);line('Приглашение принято',354,54)
- rows().forEach(([k,v],i)=>{line(k,432+i*96,25);line(v,473+i*96,37)})
+ rows().forEach(([k,v],i)=>{line(k,438+i*112,25);line(v,481+i*112,37)})
  for(let x=130;x<866;x+=26)for(let [o,w] of [[0,2],[6,5],[14,1],[20,4]])g.fillRect(x+o,1080,w,76)
  line(number(),1212,40);line('Единственная просьба — приходи голодным.',1290,34,'italic')
  let a=document.createElement('a');a.href=c.toDataURL();a.download='dinner-'+codes[s.result]+'.png';a.click()
@@ -82,7 +90,7 @@ app.onclick=e=>{
  if(a==='reset'){if(!confirm('Начать заново? Сначала сохрани билет, если хочешь его оставить.'))return;s=fresh()}
  if(a==='accept')s.accepted=true
  if(a==='back')s.i--
- if(a.startsWith('opt')){let j=Number(a.slice(3));if(s.a[s.i]!==j)s.result=null;s.a[s.i]=j;if(s.i!==11)s.i++}
+ if(a.startsWith('opt')){let j=Number(a.slice(3));if(s.a[s.i]!==j)s.result=null;s.a[s.i]=j;if(s.i===8&&s.resume){s.i=s.resume;delete s.resume}else if(s.i!==11)s.i++}
  if(a==='next')s.i++
  if(s.i===25&&s.result===null)s.result=score(s.a)
  render()
